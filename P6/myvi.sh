@@ -13,13 +13,23 @@ source ./fun.sh
 declare filename=$1
 declare content=$( cat "$filename" )
 declare mode=0
+declare cur_row=1
+declare cur_line=0
 declare cmd
-wnum=${#content}
-line=$(sed -n '$=' $filename)
+declare temp="temp"
+declare total_line=0
+declare wnum=0;
+
+
+
+
+tput cup 1 0
+tput sc
 
 touch temp
-
 cat "$filename">> temp
+
+
 
 
 render 0
@@ -31,7 +41,7 @@ do
 		case $key in
 		":") 
 		render 2
-		tput cup 0 4
+		tput cup 0 2
 		read cmd 
 			case "$cmd" in
 			"w") cp temp "$filename"
@@ -49,6 +59,7 @@ do
 			
 			*) echo "$cmd" 
 			mode=0
+			tput rc
 			;;
 			esac
 		;;
@@ -56,7 +67,47 @@ do
 		"i") mode=1
 		;;
 		
+		"G")
+		statistics 
+		cur_row="$total_line"
+		;;
 		
+		"g")
+		cur_line=0
+		;;		
+		
+		
+		"j")
+		statistics 
+		if [ $cur_row -lt $total_line ]
+		then 
+			((cur_row++))
+		fi
+		
+		;;
+		
+		"k")
+		if [ $cur_row -gt 1 ]
+		then 
+			((cur_row--))
+		fi
+		;;
+		
+		"h")
+		if [ $cur_line -gt 0 ]
+		then 
+			((cur_line--))
+		fi
+		;;
+		
+		
+		"l")
+		str_temp=$(cat $temp| head -n $cur_row| tail -n 1)
+		if [ $cur_line -lt ${#str_temp} ]
+		then 
+			((cur_line++))
+		fi
+		;;
 		
 		esac
 	;;
@@ -67,8 +118,6 @@ do
 			mode=0
 		fi	
 	;;
-	
-
 	
 	esac
 	
