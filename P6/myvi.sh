@@ -3,7 +3,7 @@
 #作者：朱畅 3200104937
 if [ $# -ne 1 ]
 then
-	echo "使用了一个以上的参数 正确方法示例： ./myvi.sh filename"
+	echo "使用了错误数量的参数 正确方法示例： ./myvi.sh filename"
 	exit 1
 fi
 
@@ -19,17 +19,15 @@ declare cmd
 declare temp="temp"
 declare total_line=0
 declare wnum=0;
-
-
+declare next=""
+declare paste=""
 
 
 tput cup 1 0
 tput sc
 
 touch temp
-cat "$filename">> temp
-
-
+cp "$filename" temp
 
 
 render 0
@@ -65,6 +63,7 @@ do
 		;;
 			
 		"i") mode=1
+		insert
 		;;
 		
 		"G")
@@ -73,7 +72,7 @@ do
 		;;
 		
 		"g")
-		cur_line=0
+		cur_row=1
 		;;		
 		
 		
@@ -82,14 +81,15 @@ do
 		if [ $cur_row -lt $total_line ]
 		then 
 			((cur_row++))
+			slide
 		fi
-		
 		;;
 		
 		"k")
 		if [ $cur_row -gt 1 ]
 		then 
 			((cur_row--))
+			slide
 		fi
 		;;
 		
@@ -109,14 +109,37 @@ do
 		fi
 		;;
 		
+		
+		"d")
+		read -sn1 next
+		if( next="d" )
+		then
+			sed -i "$cur_row"d $temp 
+			render 0
+		fi
+		;;
+		
+		"y")
+		read -sn1 next
+		if( next="y" )
+		then
+			paste=$(cat $temp| head -n $cur_row| tail -n 1)
+			render 0
+		fi
+		;;
+		
+		"p")
+		sed -i "$cur_row"a$paste $temp
+		;;
+		
+		
+				
 		esac
 	;;
+
 	
 	1) #插入模式
-		if [ $key = $'\E' ]
-		then 
-			mode=0
-		fi	
+	insert
 	;;
 	
 	esac
