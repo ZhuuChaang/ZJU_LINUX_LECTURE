@@ -21,7 +21,9 @@ declare total_line=0
 declare wnum=0;
 declare next=""
 declare paste=""
+declare -i page_head=0
 
+declare -i srow=1
 
 tput cup 1 0
 tput sc
@@ -63,25 +65,39 @@ do
 		;;
 			
 		"i") mode=1
-		insert
 		;;
 		
 		"G")
 		statistics 
-		cur_row="$total_line"
+		cur_row="$LINES"
+		srow="$LINES"
 		;;
 		
 		"g")
 		cur_row=1
+		srow=1
 		;;		
 		
 		
 		"j")
 		statistics 
-		if [ $cur_row -lt $total_line ]
+		declare -i max
+		let max=total_line-page_head
+		if [ $cur_row -lt $max ]
 		then 
-			((cur_row++))
-			slide
+			if [ $cur_row -eq $LINES ]
+			then
+				if [ $page_head -le $total_line ]
+				then
+					((page_head++))
+					let srow=page_head+LINES-1
+					slide
+				fi
+			else
+				((cur_row++))	
+				((srow++))
+				slide
+			fi
 		fi
 		;;
 		
@@ -89,7 +105,20 @@ do
 		if [ $cur_row -gt 1 ]
 		then 
 			((cur_row--))
+			((srow--))
 			slide
+		elif [ $cur_row -eq 1 ]
+		then
+			if [ $page_head -gt 0 ]
+			then
+				((page_head--))
+				((srow--))
+				if [ $srow -lt 1 ]
+				then
+					let srow=1
+				fi
+				slide
+			fi
 		fi
 		;;
 		
@@ -102,7 +131,7 @@ do
 		
 		
 		"l")
-		str_temp=$(cat $temp| head -n $cur_row| tail -n 1)
+		str_temp=$(cat $temp| head -n $srow| tail -n 1)
 		if [ $cur_line -lt ${#str_temp} ]
 		then 
 			((cur_line++))
@@ -114,7 +143,7 @@ do
 		read -sn1 next
 		if( next="d" )
 		then
-			sed -i "$cur_row"d $temp 
+			sed -i "$srow"d $temp 
 			render 0
 		fi
 		;;
@@ -123,13 +152,28 @@ do
 		read -sn1 next
 		if( next="y" )
 		then
-			paste=$(cat $temp| head -n $cur_row| tail -n 1)
+			paste=$(cat $temp| head -n $srow| tail -n 1)
 			render 0
 		fi
 		;;
 		
 		"p")
-		sed -i "$cur_row"a$paste $temp
+			touch temp1
+			touch temp2
+			cat temp > temp1
+			rm temp
+			touch temp
+			
+			declare -i cnt2
+			let cnt2=total_line-cur_row
+			head -n $srow temp1 > temp
+			tail -n $cnt2 temp1 > temp2
+			echo "$paste" >> temp
+			cat temp2 >> temp
+			((cur_row++))
+			((srow++))
+			rm temp1
+			rm temp2
 		;;
 		
 		
@@ -137,10 +181,11 @@ do
 		esac
 	;;
 
+	1)
+		insert
 	
-	1) #插入模式
-	insert
 	;;
+
 	
 	esac
 	
