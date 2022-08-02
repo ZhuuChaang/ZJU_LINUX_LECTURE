@@ -6,15 +6,11 @@ using namespace std;
 
 int main(int argc, char** argv){
     cmd_clear();
-    print_prompt();
-    int test;
-    while(scanf("%d",&test)){
-
+    cmd_words words;
+    while(1){
+        print_prompt();
+        get_command();
+        parser(words);
+        words.dgb_diplay();
     }
-    // while(1){
-    //     print_prompt();
-    //     get_command();
-    //     parser();
-    //     exc_command();
-    // }
 }

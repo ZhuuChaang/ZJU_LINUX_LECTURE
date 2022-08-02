@@ -25,24 +25,56 @@
 #define RED "\e[0;31m"
 #define GREEN "\e[1;32m"
 #define CLEAR "\e[1;1H\e[2J"
+#define DELIM " \n\t"
 #define max_str_len 1024
-
 using namespace std;
+
+enum Error{
+    SUCCESS,
+    COMMON_ERROE,
+    ARG_ERROR,
+    EMPTY_ERROR,
+    RANGE_ERROR,
+};
+
 class process{
     pid_t pid;
     string name;
     int type;
     int status;
 };
+
+class cmd_words{
+    string words[128];
+    int size=0;
+    
+    public:
+    friend Error parser(cmd_words &words);
+    void refresh(){
+        for(int i=0;i<size;i++){
+            words[i].clear();
+            words[i].shrink_to_fit();
+        }
+        size=0;
+    }
+    Error read_buffer();
+    void dgb_diplay(){
+        for(int i=0;i<size;i++){
+            cout<<words[i]<<endl;
+        }
+    }
+};
+
 extern char** environ;
+string buffer;
 
 void print_prompt();
 void get_command();
-void parser();
+Error parser(cmd_words &words);
 void exc_command();
 
 void cmd_set();
-int cmd_cd();
+Error cmd_cd();
 void cmd_clear();
 
 #endif

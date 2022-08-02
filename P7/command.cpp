@@ -13,12 +13,33 @@ void print_prompt(){
     cout<< WHITE "$ ";
 }
 
-void get_command(){
-
+Error cmd_words::read_buffer(){
+    char * bite=NULL;
+    bite=strtok(buffer.data(),DELIM);
+    if(bite==NULL){
+        return EMPTY_ERROR;
+    }
+    words[size++]=bite;
+    while(bite=strtok(NULL,DELIM)){
+        if(size<128){
+            words[size++]=bite;
+        }else{
+            return RANGE_ERROR;
+        }
+    }
+    return SUCCESS;
 }
 
-void parser(){
+void get_command(){
+    fgets(buffer.data(),1023,stdin);
+    buffer=string(buffer.data());
+}
 
+Error parser(cmd_words &words){
+    Error ret=SUCCESS;
+    words.refresh();
+    ret=words.read_buffer();
+    return ret;
 }
 
 void exc_command(){
@@ -31,9 +52,10 @@ void cmd_set(){
     }
 }
 
-int cmd_cd(){
+Error cmd_cd(){
     char now_path[1024];
     getcwd(now_path,1024);
+    return SUCCESS;
     
 }
 
