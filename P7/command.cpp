@@ -42,8 +42,27 @@ Error parser(cmd_words &words){
     return ret;
 }
 
-void exc_command(){
-    
+Error exec_command(cmd_words &words){
+    Error ret;
+    ret=exec_innercmd(words,0);
+    return ret;
+}
+
+Error exec_innercmd(const cmd_words &words,int cnt){
+    Error ret=COMMON_ERROR;
+    const string cmd=words.words[cnt];
+    if(cmd.compare("clear")==0){
+        cmd_clear();
+        return SUCCESS;
+    }else if(cmd.compare("set")==0){
+        cmd_set();
+        return SUCCESS;
+    }else if(cmd.compare("pwd")==0){
+        ret=cmd_pwd();
+    }else if(cmd.compare("time")==0){
+        ret=cmd_time();
+    }
+    return ret;
 }
 
 void cmd_set(){
@@ -61,4 +80,24 @@ Error cmd_cd(){
 
 void cmd_clear(){
     fputs(CLEAR,stdout);
+}
+
+Error cmd_pwd(){
+    char path[1024];
+    getcwd(path,1024);
+    cout<<path<<endl;
+    return SUCCESS;
+}
+
+Error cmd_time(){
+    timespec time;
+    clock_gettime(CLOCK_REALTIME,&time);
+    tm now_time;
+    localtime_r(&time.tv_sec,&now_time);
+    cout<<(now_time.tm_year+1900)<<"年"<<(now_time.tm_mon+1)<<"月"<<now_time.tm_mday<<"日 ";
+    cout<<now_time.tm_hour<<":"<<now_time.tm_min<<":"<<now_time.tm_sec<<" ";
+    cout<<"星期";    
+    cout<<weekdays[now_time.tm_wday]<<" ";
+    cout<<now_time.tm_zone<<endl;
+    return SUCCESS;
 }

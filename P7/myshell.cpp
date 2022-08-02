@@ -11,6 +11,7 @@ int main(int argc, char** argv){
         print_prompt();
         get_command();
         parser(words);
-        words.dgb_diplay();
+        exec_command(words);
+        // words.dgb_diplay();
     }
 }

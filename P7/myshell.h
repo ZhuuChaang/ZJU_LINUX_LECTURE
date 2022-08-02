@@ -24,14 +24,15 @@
 #define WHITE "\e[1;37m"
 #define RED "\e[0;31m"
 #define GREEN "\e[1;32m"
-#define CLEAR "\e[1;1H\e[2J"
+#define CLEAR "\033c"
 #define DELIM " \n\t"
 #define max_str_len 1024
+
 using namespace std;
 
 enum Error{
     SUCCESS,
-    COMMON_ERROE,
+    COMMON_ERROR,
     ARG_ERROR,
     EMPTY_ERROR,
     RANGE_ERROR,
@@ -50,6 +51,7 @@ class cmd_words{
     
     public:
     friend Error parser(cmd_words &words);
+    friend Error exec_innercmd(const cmd_words &words,int cnt);
     void refresh(){
         for(int i=0;i<size;i++){
             words[i].clear();
@@ -67,14 +69,19 @@ class cmd_words{
 
 extern char** environ;
 string buffer;
+string weekdays[7]={"日","一","二","三","四","五","六"};
 
 void print_prompt();
 void get_command();
 Error parser(cmd_words &words);
-void exc_command();
+Error exec_command(cmd_words &words);
+Error exec_innercmd(const cmd_words &words,int cnt);
+
 
 void cmd_set();
 Error cmd_cd();
 void cmd_clear();
+Error cmd_pwd();
+Error cmd_time();
 
 #endif
