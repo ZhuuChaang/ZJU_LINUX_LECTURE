@@ -51,7 +51,7 @@ class cmd_words{
     
     public:
     friend Error parser(cmd_words &words);
-    friend Error exec_innercmd(const cmd_words &words,int cnt);
+    friend Error exec_innercmd(const cmd_words &words,int cnt,int count);
     void refresh(){
         for(int i=0;i<size;i++){
             words[i].clear();
@@ -60,6 +60,12 @@ class cmd_words{
         size=0;
     }
     Error read_buffer();
+    void get_word(char* s,int cnt,int count){
+        strcpy(s,words[cnt+count-1].c_str());
+    }
+    int get_usage(){
+        return size;
+    }
     void dgb_diplay(){
         for(int i=0;i<size;i++){
             cout<<words[i]<<endl;
@@ -70,18 +76,21 @@ class cmd_words{
 extern char** environ;
 string buffer;
 string weekdays[7]={"日","一","二","三","四","五","六"};
+cmd_words words;
 
 void print_prompt();
 void get_command();
 Error parser(cmd_words &words);
-Error exec_command(cmd_words &words);
-Error exec_innercmd(const cmd_words &words,int cnt);
+Error exec_command(cmd_words &words,int cnt,int count);
+Error exec_innercmd(const cmd_words &words,int cnt,int count);
 
 
 void cmd_set();
-Error cmd_cd();
+Error cmd_cd(int cnt,int count);
 void cmd_clear();
 Error cmd_pwd();
 Error cmd_time();
+Error cmd_dir(int cnt,int count);
+void dir_display(const string &path);
 
 #endif

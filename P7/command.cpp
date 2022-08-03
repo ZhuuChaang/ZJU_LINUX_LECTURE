@@ -42,13 +42,13 @@ Error parser(cmd_words &words){
     return ret;
 }
 
-Error exec_command(cmd_words &words){
+Error exec_command(cmd_words &words,int cnt,int count){
     Error ret;
-    ret=exec_innercmd(words,0);
+    ret=exec_innercmd(words,cnt,count);
     return ret;
 }
 
-Error exec_innercmd(const cmd_words &words,int cnt){
+Error exec_innercmd(const cmd_words &words,int cnt,int count){
     Error ret=COMMON_ERROR;
     const string cmd=words.words[cnt];
     if(cmd.compare("clear")==0){
@@ -61,6 +61,10 @@ Error exec_innercmd(const cmd_words &words,int cnt){
         ret=cmd_pwd();
     }else if(cmd.compare("time")==0){
         ret=cmd_time();
+    }else if(cmd.compare("dir")==0){
+        ret=cmd_dir(cnt,count);
+    }else if(cmd.compare("cd")==0){
+        ret=cmd_cd(cnt,count);
     }
     return ret;
 }
@@ -71,10 +75,32 @@ void cmd_set(){
     }
 }
 
-Error cmd_cd(){
-    char now_path[1024];
-    getcwd(now_path,1024);
-    return SUCCESS;
+Error cmd_cd(int cnt,int count){
+    char new_path[1024];
+    Error ret=SUCCESS;
+    if(count==1){
+        cmd_pwd();
+    }else if(count==2){
+        words.get_word(new_path,cnt,count);
+        struct stat buffer;
+        if(access(new_path,F_OK)!=F_OK){
+            ret=EMPTY_ERROR;
+            fputs( "the path doesn't exsit\n",stderr);
+        }else if(stat(new_path,&buffer)!=0||S_ISDIR(buffer.st_mode)==0){
+            ret=ARG_ERROR;
+            int a=stat(new_path,&buffer);
+            fputs( "the path is not a directory \n",stderr);
+        }else{
+            ret=SUCCESS;
+            setenv("PWD",new_path,1);
+            chdir(new_path);
+        }
+        
+    }else{
+        ret=ARG_ERROR;
+        fputs( "the you have input too much paths \n",stderr);
+    }
+    return ret;
     
 }
 
@@ -100,4 +126,42 @@ Error cmd_time(){
     cout<<weekdays[now_time.tm_wday]<<" ";
     cout<<now_time.tm_zone<<endl;
     return SUCCESS;
+}
+
+Error cmd_dir(int cnt ,int count){
+    char path[1024];
+    if(count==1){
+        getcwd(path,1024);
+        dir_display(path);
+    }else if(count==2){
+          words.get_word(path,cnt,count);  
+          dir_display(path);    
+    }else{
+        for(int i=2;i<=count;i++){
+            words.get_word(path,cnt,i);
+            cout<<path<<" :"<<endl;
+            dir_display(path); 
+        }
+    }
+    return SUCCESS;
+}
+
+
+void dir_display(const string &path){
+    DIR* dir=NULL;
+    struct dirent *it;
+    
+    dir=opendir(path.c_str());
+    if(dir==NULL){
+        fputs( "the directory doesn't exsit\n",stderr);
+    }else{
+        while((it=readdir(dir))!=NULL){
+            if(strcmp(it->d_name,".")==0||strcmp(it->d_name,"..")==0){
+                continue;
+            }
+            cout<<it->d_name<<"  ";
+        }
+        cout<<endl;
+    }
+    closedir(dir);
 }
