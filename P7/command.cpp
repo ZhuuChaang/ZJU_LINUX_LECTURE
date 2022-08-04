@@ -49,14 +49,12 @@ Error exec_command(cmd_words &words,int cnt,int count){
 }
 
 Error exec_innercmd(const cmd_words &words,int cnt,int count){
-    Error ret=COMMON_ERROR;
+    Error ret=SUCCESS;
     const string cmd=words.words[cnt];
     if(cmd.compare("clear")==0){
         cmd_clear();
-        return SUCCESS;
     }else if(cmd.compare("set")==0){
         cmd_set();
-        return SUCCESS;
     }else if(cmd.compare("pwd")==0){
         ret=cmd_pwd();
     }else if(cmd.compare("time")==0){
@@ -65,6 +63,18 @@ Error exec_innercmd(const cmd_words &words,int cnt,int count){
         ret=cmd_dir(cnt,count);
     }else if(cmd.compare("cd")==0){
         ret=cmd_cd(cnt,count);
+    }else if(cmd.compare("exit")==0){
+        cmd_exit();
+    }else if(cmd.compare("echo")==0){
+        ret=cmd_echo(cnt,count);
+    }else if(cmd.compare("help")==0){
+        cmd_help();
+    }else if(cmd.compare("umask")==0){
+        ret=cmd_umask(cnt,count);
+    }else if(cmd.compare("test")==0){
+        ret=cmd_test(cnt,count);
+    }else if(cmd.compare("exec")==0){
+        ret=cmd_exec(cnt,count);
     }
     return ret;
 }
@@ -82,13 +92,13 @@ Error cmd_cd(int cnt,int count){
         cmd_pwd();
     }else if(count==2){
         words.get_word(new_path,cnt,count);
-        struct stat buffer;
+        struct stat sbuffer;
         if(access(new_path,F_OK)!=F_OK){
             ret=EMPTY_ERROR;
             fputs( "the path doesn't exsit\n",stderr);
-        }else if(stat(new_path,&buffer)!=0||S_ISDIR(buffer.st_mode)==0){
+        }else if(stat(new_path,&sbuffer)!=0||S_ISDIR(sbuffer.st_mode)==0){
             ret=ARG_ERROR;
-            int a=stat(new_path,&buffer);
+            int a=stat(new_path,&sbuffer);
             fputs( "the path is not a directory \n",stderr);
         }else{
             ret=SUCCESS;
@@ -147,6 +157,7 @@ Error cmd_dir(int cnt ,int count){
 }
 
 
+
 void dir_display(const string &path){
     DIR* dir=NULL;
     struct dirent *it;
@@ -164,4 +175,168 @@ void dir_display(const string &path){
         cout<<endl;
     }
     closedir(dir);
+}
+
+void cmd_exit(){
+    exit(0);
+}
+
+Error cmd_echo(int cnt,int count){
+    Error ret=SUCCESS;
+    if(count==1){
+        cout<<endl;
+        ret=SUCCESS;
+    }else{
+        char content[128];
+        for(int i=2;i<=count;i++){
+            words.get_word(content,cnt,i);
+            cout<<content<<" ";
+        }
+        cout<<endl;
+        ret=SUCCESS;
+    }
+    return ret;
+}
+
+
+void cmd_help(){
+    ifstream fp;
+    fp.open("help",ifstream::in);
+    char line[256];
+    while(fp.getline(line,256)){
+        cout<<line<<endl;
+    }
+    fp.close();
+}
+
+Error cmd_umask(int cnt,int count){
+    Error ret=SUCCESS;
+    mode_t tmp;
+    tmp=umask(0);
+    if(count==1){
+        ret=SUCCESS;
+        umask(tmp);
+        cout<<setw(4)<<setfill('0')<<tmp<<endl;
+    }else if(count==2){
+        char new_mask[128];
+        words.get_word(new_mask,cnt,count);
+        int len=0;
+        if((len=strlen(new_mask))>4){
+            fputs( "out of range\n",stderr);
+            ret=RANGE_ERROR;
+        }else{
+            for(int i=0;i<len;i++){
+                if(new_mask[i]>'7'||new_mask[i]<'0'){
+                    fputs( "out of range\n",stderr);
+                    ret=RANGE_ERROR;
+                    break;
+                }
+            }
+            if(ret==SUCCESS){
+                umask(atoi(new_mask)%1000);
+            }
+        }
+    }else{
+        fputs( "too much arguments\n",stderr);
+        ret=ARG_ERROR;
+    }
+    return ret;
+}
+
+Error cmd_test(int cnt,int count){
+    Error ret=SUCCESS;
+    if(count==4){
+        struct stat sbuff1;
+        struct stat sbuff2;
+        char path1[128];    
+        char path2[128];
+        words.get_word(path1,cnt,2);
+        words.get_word(path2,cnt,4);
+        if(stat(path1,&sbuff1)!=0){
+            ret=COMMON_ERROR;
+            fputs( "file or path not existing\n",stderr);
+        }else if(stat(path2,&sbuff2)!=0){
+            ret=COMMON_ERROR;
+            fputs( "file or path not existing\n",stderr);
+        }else{
+            char option[16];
+            words.get_word(option,cnt,3);
+            if(strcmp(option,"-ef")==0){
+                ret=SUCCESS;
+                if(sbuff1.st_ino==sbuff2.st_ino&&sbuff1.st_dev==sbuff1.st_dev){
+                    cout<<"true"<<endl;
+                }else{
+                    cout<<"false"<<endl;
+                }
+            }else if(strcmp(option,"-nt")==0){
+                 ret=SUCCESS;
+                 if(sbuff1.st_mtim.tv_sec>sbuff2.st_mtim.tv_sec){
+                    cout<<"true"<<endl;
+                 }else{
+                    cout<<"false"<<endl;
+                 }
+            }else if(strcmp(option,"-ot")==0){
+                ret=SUCCESS;
+                 if(sbuff1.st_mtim.tv_sec<sbuff2.st_mtim.tv_sec){
+                    cout<<"true"<<endl;
+                 }else{
+                    cout<<"false"<<endl;
+                 }
+            }else{
+                ret=COMMON_ERROR;
+                fputs( "unknow option,see help\n",stderr);
+            }
+        }       
+    }else if(count==3){
+        struct stat sbuffer;
+        char path[128];
+        char option[16];
+        words.get_word(path,cnt,3);
+        words.get_word(option,cnt,2);
+        if(stat(path,&sbuffer)!=0){
+            cout<<"false"<<endl;
+            ret=SUCCESS;
+        }else{
+            if(strcmp(option,"-e")==0){
+                ret=SUCCESS;
+                cout<<"true"<<endl;
+            }else if(strcmp(option,"-d")==0){
+                ret=SUCCESS;
+                if(S_ISDIR(sbuffer.st_mode)){
+                    cout<<"true"<<endl;
+                }else {
+                    cout<<"false"<<endl;
+                }
+            }else{
+                ret=COMMON_ERROR;
+                fputs( "unknow option,see help\n",stderr);
+            }
+        }
+    }else{
+        ret=ARG_ERROR;
+        fputs( "wrong number of arguments\n",stderr);
+    }
+    return ret;
+}
+
+Error cmd_exec(int cnt,int count){
+    Error ret;
+    if(count!=2){
+        ret=ARG_ERROR;
+        fputs( "wrong number of arguments\n",stderr);
+    }else{
+        char  cmd[128];
+        words.get_word(cmd,cnt,2);
+        char *p=strtok(cmd,"\n");
+        char *arg[5]={NULL};
+        arg[0]=p;
+        if(execvp(p,arg)){
+            fputs( "can not execute this command\n",stderr);
+            ret=COMMON_ERROR;
+        }else{
+            ret=SUCCESS;
+        }
+    }
+    return ret;
+    
 }

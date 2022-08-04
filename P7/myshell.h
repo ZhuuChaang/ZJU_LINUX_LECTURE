@@ -17,6 +17,8 @@
 #include<fcntl.h>
 #include<string>
 #include<cstring>
+#include<fstream>
+#include<iomanip>
 
 #define YELLOW "\e[0;33m"
 #define BLUE "\e[1;34m"
@@ -84,7 +86,7 @@ Error parser(cmd_words &words);
 Error exec_command(cmd_words &words,int cnt,int count);
 Error exec_innercmd(const cmd_words &words,int cnt,int count);
 
-
+void cmd_exit();
 void cmd_set();
 Error cmd_cd(int cnt,int count);
 void cmd_clear();
@@ -92,5 +94,10 @@ Error cmd_pwd();
 Error cmd_time();
 Error cmd_dir(int cnt,int count);
 void dir_display(const string &path);
+Error cmd_echo(int cnt,int count);
+void cmd_help();
+Error cmd_umask(int cnt,int count);
+Error cmd_test(int cnt,int count);
+Error cmd_exec(int cnt,int count);
 
 #endif
