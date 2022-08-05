@@ -19,6 +19,8 @@
 #include<cstring>
 #include<fstream>
 #include<iomanip>
+#include<vector>
+
 
 #define YELLOW "\e[0;33m"
 #define BLUE "\e[1;34m"
@@ -29,6 +31,7 @@
 #define CLEAR "\033c"
 #define DELIM " \n\t"
 #define max_str_len 1024
+#define max_process 128
 
 using namespace std;
 
@@ -40,12 +43,41 @@ enum Error{
     RANGE_ERROR,
 };
 
+enum pstatus{
+    RUN,
+    SUSPEND,
+    DONE,
+};
+
+enum ptype{
+    BG,
+    FG,
+};
+
 class process{
     pid_t pid;
     string name;
-    int type;
-    int status;
+    ptype type;
+    pstatus status;
+public:
+    friend class process_table;
+    process(pid_t pid,string name,ptype type,pstatus status):pid(pid),name(name),type(type),status(status){}
+    void init();
+    void set(pid_t pid,string name,ptype type,pstatus status);
 };
+
+class process_table{
+    process * table;
+    int * number;
+    int shm_id;
+public:
+    friend Error cmd_jobs(int cnt,int count,process_table table);
+    process_table(Error &ret);
+    void init();
+    Error add_p(pid_t pid,string name,ptype type,pstatus status); 
+    Error delete_p(pid_t pid);
+};
+
 
 class cmd_words{
     string words[128];
@@ -99,5 +131,11 @@ void cmd_help();
 Error cmd_umask(int cnt,int count);
 Error cmd_test(int cnt,int count);
 Error cmd_exec(int cnt,int count);
+Error cmd_jobs(int cnt,int count,process_table table);
+
+
+void signal_handler(int sig_no){
+    cout<<endl<<"received"<<" "<<sig_no<<endl;
+}
 
 #endif

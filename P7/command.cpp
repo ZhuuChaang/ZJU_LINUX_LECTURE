@@ -2,6 +2,70 @@
 _MYSHELL_H_
 using namespace std;
 
+process_table::process_table(Error &ret){
+    this->shm_id=shmget(key_t(1111),max_process*sizeof(process)+sizeof(int),IPC_CREAT);
+    if(this->shm_id==-1){
+        fputs("allocate shared memory failed\n",stderr);
+        ret=COMMON_ERROR;
+    }else{
+        void * shm=shmat(this->shm_id,0,0);
+        if(shm==(void*)(-1)){
+            ret=COMMON_ERROR;
+            fputs("connect to shared memory failed\n",stderr);
+        }else{
+            table=(process*)shm;
+            number=(int*)((char*)shm+sizeof(process)*max_process);
+            (*number)=0;
+        }
+    }
+}
+
+void process_table::init(){
+    for(int i=0;i<(*number);i++){
+        table[i].init();
+    }
+    (*number)++;
+    table[0].set(getpid(),"toyshell",FG,RUN);
+}
+
+void process::init(){
+    pid=-1;
+}
+
+void process::set(pid_t pid,string name,ptype type,pstatus status){
+    this->name=name;
+    this->pid=pid;
+    this->status=status;
+    this->type=type;
+}
+
+Error process_table::add_p(pid_t pid,string name,ptype type,pstatus status){
+    if((*number)>=max_process){
+        fputs("the process stack is full\n",stderr);
+        return RANGE_ERROR;
+    }else{
+        table[*number].set(pid,name,type,status);
+        (*number)++;
+        return SUCCESS;
+    }
+}
+
+Error process_table::delete_p(pid_t pid){
+    int count=-1;
+    for(int i=0;i<(*number);i++){
+        if(table[i].pid=pid){
+            count=i;
+        }
+        if(count!=-1&&i<((*number)-1)){
+            table[i]=table[i+1];
+        }
+    }
+    if(count==-1){
+        return EMPTY_ERROR;
+    }
+}
+
+
 void print_prompt(){
     char path[1024];
     char hostname[128];
@@ -339,4 +403,8 @@ Error cmd_exec(int cnt,int count){
     }
     return ret;
     
+}
+
+Error cmd_jobs(int cnt,int count,process_table table){
+
 }
