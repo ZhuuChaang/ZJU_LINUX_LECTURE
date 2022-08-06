@@ -4,6 +4,7 @@ _MYSHELL_H_
 using namespace std;
 
 int main(int argc, char** argv){
+    p_table.init();
     cmd_clear();
     setenv("SHELL","/home/zhuchang/ZJU_LINUX_LECTURE/P7/myshell",1);
     signal(SIGTSTP,signal_handler);

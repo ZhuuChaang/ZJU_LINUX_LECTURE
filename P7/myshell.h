@@ -33,6 +33,7 @@
 #define max_str_len 1024
 #define max_process 128
 
+
 using namespace std;
 
 enum Error{
@@ -41,6 +42,7 @@ enum Error{
     ARG_ERROR,
     EMPTY_ERROR,
     RANGE_ERROR,
+    OUT_ERROR,
 };
 
 enum pstatus{
@@ -61,9 +63,15 @@ class process{
     pstatus status;
 public:
     friend class process_table;
+    friend void signal_handler(int sig_no);
     process(pid_t pid,string name,ptype type,pstatus status):pid(pid),name(name),type(type),status(status){}
     void init();
     void set(pid_t pid,string name,ptype type,pstatus status);
+    void display(ptype atype);
+    pair<ptype,pstatus> getinfo(){
+        return pair<ptype,pstatus>(type,status);
+    }
+    void run(ptype type);
 };
 
 class process_table{
@@ -71,11 +79,14 @@ class process_table{
     int * number;
     int shm_id;
 public:
-    friend Error cmd_jobs(int cnt,int count,process_table table);
-    process_table(Error &ret);
-    void init();
+    friend Error cmd_jobs(int cnt,int count,process_table &table);
+    friend Error cmd_BG(int cnt,int count,process_table &table);
+    friend Error cmd_FG(int cnt,int count,process_table &table);
+    friend void signal_handler(int sig_no);
+    Error init();
     Error add_p(pid_t pid,string name,ptype type,pstatus status); 
     Error delete_p(pid_t pid);
+    void shrink_to_fit();
 };
 
 
@@ -107,16 +118,25 @@ class cmd_words{
     }
 };
 
+class exec_s{
+public:
+    bool is_bg=false;
+    bool is_pipe=false;
+};
+
 extern char** environ;
 string buffer;
 string weekdays[7]={"日","一","二","三","四","五","六"};
 cmd_words words;
+process_table p_table;
+exec_s Exec_status;
 
 void print_prompt();
 void get_command();
 Error parser(cmd_words &words);
 Error exec_command(cmd_words &words,int cnt,int count);
 Error exec_innercmd(const cmd_words &words,int cnt,int count);
+Error exec_outercmd(cmd_words &words,int cnt,int count);
 
 void cmd_exit();
 void cmd_set();
@@ -131,11 +151,10 @@ void cmd_help();
 Error cmd_umask(int cnt,int count);
 Error cmd_test(int cnt,int count);
 Error cmd_exec(int cnt,int count);
-Error cmd_jobs(int cnt,int count,process_table table);
+Error cmd_jobs(int cnt,int count,process_table &table);
+Error cmd_BG(int cnt,int count,process_table &table);
+Error cmd_FG(int cnt,int count,process_table &table);
 
-
-void signal_handler(int sig_no){
-    cout<<endl<<"received"<<" "<<sig_no<<endl;
-}
+void signal_handler(int sig_no);
 
 #endif

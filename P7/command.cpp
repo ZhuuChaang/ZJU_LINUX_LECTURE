@@ -2,8 +2,10 @@
 _MYSHELL_H_
 using namespace std;
 
-process_table::process_table(Error &ret){
-    this->shm_id=shmget(key_t(1111),max_process*sizeof(process)+sizeof(int),IPC_CREAT);
+
+Error process_table::init(){
+    Error ret;
+    this->shm_id=shmget((key_t)1234,max_process*sizeof(process)+sizeof(int), 0666 | IPC_CREAT);
     if(this->shm_id==-1){
         fputs("allocate shared memory failed\n",stderr);
         ret=COMMON_ERROR;
@@ -16,16 +18,14 @@ process_table::process_table(Error &ret){
             table=(process*)shm;
             number=(int*)((char*)shm+sizeof(process)*max_process);
             (*number)=0;
+            for(int i=0;i<(*number);i++){
+                table[i].init();
+            }
+            (*number)++;
+            table[0].set(getpid(),"toyshell",FG,RUN);
         }
     }
-}
-
-void process_table::init(){
-    for(int i=0;i<(*number);i++){
-        table[i].init();
-    }
-    (*number)++;
-    table[0].set(getpid(),"toyshell",FG,RUN);
+    return ret;
 }
 
 void process::init(){
@@ -58,6 +58,25 @@ void process::set(pid_t pid,string name,ptype type,pstatus status){
     this->pid=pid;
     this->status=status;
     this->type=type;
+}
+
+
+void process::run(ptype type){
+    if(type==BG){
+        status=RUN;
+        this->type=FG;
+        kill(pid,SIGCONT);
+        cout<<"name"<<" is running now"<<endl;
+    }else{
+        int temp_status;
+        this->type=FG;
+        if(status!=RUN){
+            status=RUN;
+            kill(pid,SIGCONT);
+        }
+        waitpid(pid,&temp_status,0);
+        cout<<"name"<<" is running now"<<endl;          
+    }
 }
 
 Error process_table::add_p(pid_t pid,string name,ptype type,pstatus status){
@@ -96,6 +115,23 @@ void process_table::shrink_to_fit(){
         }
     }
 }
+
+
+void signal_handler(int sig_no){
+    cout<<endl<<"received"<<" "<<sig_no<<endl;
+    int count=(*p_table.number)-1;
+    for(int i=count;i>=0;i--){
+        if(p_table.table[i].type==FG){
+            p_table.table[i].type=BG;
+            p_table.table[i].status=SUSPEND;
+            kill(p_table.table[i].pid,SIGSTOP);
+            cout<<"stop run: ";
+            p_table.table[i].display(BG);
+            break;
+        }
+    }
+}
+
 
 
 void print_prompt(){
@@ -141,36 +177,93 @@ Error parser(cmd_words &words){
 Error exec_command(cmd_words &words,int cnt,int count){
     Error ret;
     ret=exec_innercmd(words,cnt,count);
+    if(ret==OUT_ERROR){
+        exec_outercmd(words,cnt,count);
+    }
     return ret;
+}
+
+Error exec_outercmd(cmd_words &words,int cnt,int count){
+    int ret=0,wcnt=0;
+    char cmd[128];
+    char *content[16];
+    words.get_word(cmd,cnt,1);
+    for(int i=1;i<=count;i++){
+        content[wcnt]=new char[16];
+        words.get_word(content[wcnt++],cnt,i);
+    }
+    content[wcnt]=NULL;
+    pid_t pid_f=fork();
+    if(pid_f==0){
+        char * p=new char[128];
+        strcpy(p,"PARENT=/home/zhuchang/ZJU_LINUX_LECTURE/P7/myshell");
+        putenv(p);
+        ret=execvp(cmd,content);
+        if(ret){
+            fputs("execute out command failed\n",stderr);
+        }
+        exit(0);
+        delete []p;
+    }else if(pid_f>0){
+        int status=0;
+        if(Exec_status.is_bg){
+            p_table.add_p(pid_f,cmd,BG,RUN);
+            cout<<cmd<<" is running in background"; 
+            waitpid(pid_f,&status,WUNTRACED);
+        }else{
+            p_table.add_p(pid_f,cmd,FG,RUN); 
+            waitpid(pid_f,&status,WNOHANG);
+        }
+    }else{
+        fputs("fork a new process failed\n",stderr);
+        for(int i=0;i<=wcnt;i++){
+            delete  []content[i];
+        }
+        return COMMON_ERROR;
+    }
+    for(int i=0;i<=wcnt;i++){
+        delete  []content[i];
+    }
+    return SUCCESS;
 }
 
 Error exec_innercmd(const cmd_words &words,int cnt,int count){
     Error ret=SUCCESS;
     const string cmd=words.words[cnt];
+    bool virgin=true;
     if(cmd.compare("clear")==0){
-        cmd_clear();
+        cmd_clear();virgin=false;
     }else if(cmd.compare("set")==0){
-        cmd_set();
+        cmd_set();virgin=false;
     }else if(cmd.compare("pwd")==0){
-        ret=cmd_pwd();
+        ret=cmd_pwd();virgin=false;
     }else if(cmd.compare("time")==0){
-        ret=cmd_time();
+        ret=cmd_time();virgin=false;
     }else if(cmd.compare("dir")==0){
-        ret=cmd_dir(cnt,count);
+        ret=cmd_dir(cnt,count);virgin=false;
     }else if(cmd.compare("cd")==0){
-        ret=cmd_cd(cnt,count);
+        ret=cmd_cd(cnt,count);virgin=false;
     }else if(cmd.compare("exit")==0){
-        cmd_exit();
+        cmd_exit();virgin=false;
     }else if(cmd.compare("echo")==0){
-        ret=cmd_echo(cnt,count);
+        ret=cmd_echo(cnt,count);virgin=false;
     }else if(cmd.compare("help")==0){
-        cmd_help();
+        cmd_help();virgin=false;
     }else if(cmd.compare("umask")==0){
-        ret=cmd_umask(cnt,count);
+        ret=cmd_umask(cnt,count);virgin=false;
     }else if(cmd.compare("test")==0){
-        ret=cmd_test(cnt,count);
+        ret=cmd_test(cnt,count);virgin=false;
     }else if(cmd.compare("exec")==0){
-        ret=cmd_exec(cnt,count);
+        ret=cmd_exec(cnt,count);virgin=false;
+    }else if(cmd.compare("jobs")==0){
+        ret=cmd_jobs(cnt,count,p_table);virgin=false;
+    }else if(cmd.compare("bg")==0){
+        ret=cmd_BG(cnt,count,p_table);virgin=false;
+    }else if(cmd.compare("fg")==0){
+        ret=cmd_FG(cnt,count,p_table);virgin=false;
+    }
+    if(virgin==true){
+        return OUT_ERROR;
     }
     return ret;
 }
@@ -437,7 +530,7 @@ Error cmd_exec(int cnt,int count){
     
 }
 
-Error cmd_jobs(int cnt,int count,process_table table){
+Error cmd_jobs(int cnt,int count,process_table &table){
     if(count!=1){
         fputs("wrong number of arguments\n",stderr);
         return ARG_ERROR;
@@ -446,4 +539,42 @@ Error cmd_jobs(int cnt,int count,process_table table){
             table.table[i].display(BG);
         }
     }
+    table.shrink_to_fit();
+    return SUCCESS;
+}
+
+Error cmd_BG(int cnt,int count,process_table &table){
+    if(count==1){
+        int end=*table.number;
+        for(int i=end-1;i>=0;i--){
+            pair<ptype,pstatus> info;
+            info=table.table[i].getinfo();
+            if(info.first==BG&&info.second==SUSPEND){
+                table.table[i].run(BG);
+                break;
+            }
+        }
+    }else{
+        fputs("specific bg is coming soon",stderr);
+        return COMMON_ERROR;
+    }
+    return SUCCESS;
+}
+
+Error cmd_FG(int cnt,int count,process_table &table){
+    if(count==1){
+        int end=*table.number;
+        for(int i=end-1;i>=0;i--){
+            pair<ptype,pstatus> info;
+            info=table.table[i].getinfo();
+            if(info.first==BG){
+                table.table[i].run(FG);
+                break;
+            }
+        }
+    }else{
+        fputs("specific fg is coming soon",stderr);
+        return COMMON_ERROR;
+    }
+    return SUCCESS;    
 }
