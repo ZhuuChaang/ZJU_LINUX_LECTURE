@@ -32,6 +32,27 @@ void process::init(){
     pid=-1;
 }
 
+void process::display(ptype atype){
+    if(type==atype){
+        cout<<pid<<" ";
+        cout<<name<<" ";
+        switch (status)
+        {
+        case RUN:
+            cout<<"RUN"<<endl;
+            break;
+        case DONE:
+            cout<<"DONE"<<endl;
+            break;
+        case SUSPEND:
+            cout<<"SUSPEND"<<endl;
+            break;    
+        default:
+            break;
+        }
+    }
+}
+
 void process::set(pid_t pid,string name,ptype type,pstatus status){
     this->name=name;
     this->pid=pid;
@@ -62,6 +83,17 @@ Error process_table::delete_p(pid_t pid){
     }
     if(count==-1){
         return EMPTY_ERROR;
+    }else{
+        (*number)--;
+        return SUCCESS;
+    }
+}
+
+void process_table::shrink_to_fit(){
+    for(int i=0;i<(*number);i++){
+        if(table[i].status==DONE){
+            this->delete_p(table[i].pid);
+        }
     }
 }
 
@@ -406,5 +438,12 @@ Error cmd_exec(int cnt,int count){
 }
 
 Error cmd_jobs(int cnt,int count,process_table table){
-
+    if(count!=1){
+        fputs("wrong number of arguments\n",stderr);
+        return ARG_ERROR;
+    }else{
+        for(int i=0;i<(*table.number);i++){
+            table.table[i].display(BG);
+        }
+    }
 }
