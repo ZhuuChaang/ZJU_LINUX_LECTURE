@@ -56,6 +56,17 @@ enum ptype{
     FG,
 };
 
+enum o_indicator{
+    NONE,
+    APPEND,
+    OBLITERATE,
+};
+
+enum i_indicator{
+    NOPUT,
+    INPUT,
+};
+
 class process{
     pid_t pid;
     string name;
@@ -72,6 +83,7 @@ public:
         return pair<ptype,pstatus>(type,status);
     }
     void run(ptype type);
+    void done();
 };
 
 class process_table{
@@ -87,6 +99,8 @@ public:
     Error add_p(pid_t pid,string name,ptype type,pstatus status); 
     Error delete_p(pid_t pid);
     void shrink_to_fit();
+    process* find_pid(pid_t pid);
+    ~process_table();
 };
 
 
@@ -118,6 +132,22 @@ class cmd_words{
     }
 };
 
+
+class redirector{
+    i_indicator i_id=NOPUT;
+    o_indicator o_id=NONE;
+    string i_path;
+    string o_path;
+    int i_fd;
+    int o_fd;
+public:
+    friend class cmd_words;
+    void init();
+    void set(int op,string path);
+    void heat();
+    void anneal();
+};
+
 class exec_s{
 public:
     bool is_bg=false;
@@ -130,6 +160,10 @@ string weekdays[7]={"日","一","二","三","四","五","六"};
 cmd_words words;
 process_table p_table;
 exec_s Exec_status;
+struct sigaction receiver;
+redirector r_direct;
+int stdin_fd;
+int stdout_fd;
 
 void print_prompt();
 void get_command();
@@ -156,5 +190,7 @@ Error cmd_BG(int cnt,int count,process_table &table);
 Error cmd_FG(int cnt,int count,process_table &table);
 
 void signal_handler(int sig_no);
+void SIGCHLD_Handler(int sig_no,siginfo_t *info,void * vcontext);
+void CHLD_init(struct sigaction &receiver);
 
 #endif
