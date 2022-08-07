@@ -942,3 +942,51 @@ Error cmd_FG(int cnt, int count, process_table &table)
     }
     return SUCCESS;
 }
+
+
+bool MY_PIPE::is_pipe(){
+
+    pipe_type p_t=head;
+    for(int i=0;i<buffer.length();i++){
+        if(buffer[i-1]==' '&&buffer[i]=='|'&&buffer[i+1]==' '){
+            pipes.push_back(p_t);
+            if(p_t==head){
+                p_t=middle;
+            }
+        }
+    }
+    pipes.push_back(tail);
+    number=pipes.size();
+    if(p_t==head){
+        return false;
+    }else{
+        return true;
+    }
+}
+
+void MY_PIPE::init(){
+    this->pipe_buffer.clear();
+    this->pipe_buffer.shrink_to_fit();
+    this->pipes.clear();
+    this->pipes.shrink_to_fit();
+}
+
+Error MY_PIPE::pipe_exec_command(cmd_words &words,int cnt,int count){
+    words.refresh();
+    return SUCCESS;
+}
+
+Error MY_PIPE::pipe_parser(){
+    char * bite=NULL;
+    bite=strtok(buffer.data(),P_DELIM);
+    if(bite==NULL){
+        return EMPTY_ERROR;
+    }
+    pipe_buffer.push_back(string(bite));
+    while(bite=strtok(NULL,P_DELIM)){
+        pipe_buffer.push_back(string(bite));
+    }
+    buffer.clear();
+    buffer.shrink_to_fit();
+    return SUCCESS;
+}

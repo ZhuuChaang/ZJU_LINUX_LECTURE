@@ -30,6 +30,7 @@
 #define GREEN "\e[1;32m"
 #define CLEAR "\033c"
 #define DELIM " \n\t"
+#define P_DELIM "|\n"
 #define max_str_len 1024
 #define max_process 128
 
@@ -65,6 +66,12 @@ enum o_indicator{
 enum i_indicator{
     NOPUT,
     INPUT,
+};
+
+enum pipe_type{
+    head,
+    middle,
+    tail,
 };
 
 class process{
@@ -154,6 +161,18 @@ public:
     bool is_pipe=false;
 };
 
+
+class MY_PIPE{
+    int number=0;
+    vector<pipe_type> pipes;
+    vector<string> pipe_buffer;
+public:
+    bool is_pipe();
+    void init();
+    Error pipe_parser();
+    Error pipe_exec_command(cmd_words &words,int cnt,int count);
+};
+
 extern char** environ;
 string buffer;
 string weekdays[7]={"日","一","二","三","四","五","六"};
@@ -164,6 +183,9 @@ struct sigaction receiver;
 redirector r_direct;
 int stdin_fd;
 int stdout_fd;
+MY_PIPE Pipes;
+
+
 
 void print_prompt();
 void get_command();
@@ -192,5 +214,8 @@ Error cmd_FG(int cnt,int count,process_table &table);
 void signal_handler(int sig_no);
 void SIGCHLD_Handler(int sig_no,siginfo_t *info,void * vcontext);
 void CHLD_init(struct sigaction &receiver);
+
+
+
 
 #endif

@@ -6,6 +6,7 @@ using namespace std;
 int main(int argc, char** argv){
     p_table.init();
     r_direct.init();
+    Pipes.init();
     cmd_clear();
     setenv("SHELL","/home/zhuchang/ZJU_LINUX_LECTURE/P7/myshell",1);
 
@@ -16,8 +17,12 @@ int main(int argc, char** argv){
     while(1){
         print_prompt();
         get_command();
-        parser(words);
-        exec_command(words,0,words.get_usage());
+        if(Pipes.is_pipe()){
+            Pipes.pipe_parser();
+        }else{
+            parser(words);
+            exec_command(words,0,words.get_usage());
+        }
         // p_table.shrink_to_fit();
         // words.dgb_diplay();
     }
