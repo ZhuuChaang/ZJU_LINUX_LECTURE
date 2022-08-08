@@ -302,6 +302,21 @@ void redirector::anneal()
     this->init();
 }
 
+void redirector::pipe_adjust(pipe_type p_t){
+    if(p_t==head){
+        o_id=OBLITERATE;
+        o_path="pipe_out";
+    }else if(p_t==tail){
+        i_id=INPUT;
+        i_path="pipe";       
+    }else{
+        i_id=INPUT;
+        i_path="pipe";     
+        o_id=OBLITERATE;
+        o_path="pipe_out";    
+    }
+}
+
 Error cmd_words::read_buffer()
 {
     char *bite = NULL;
@@ -973,6 +988,15 @@ void MY_PIPE::init(){
 
 Error MY_PIPE::pipe_exec_command(cmd_words &words,int cnt,int count){
     words.refresh();
+    for(int i=0;i<this->number;i++){
+        buffer.clear();
+        buffer.shrink_to_fit();
+        buffer=pipe_buffer[i];
+        parser(words);
+        r_direct.pipe_adjust(this->pipes[i]);
+        exec_command(words,0,words.get_usage());
+        pipe_copy();
+    }
     return SUCCESS;
 }
 
@@ -989,4 +1013,15 @@ Error MY_PIPE::pipe_parser(){
     buffer.clear();
     buffer.shrink_to_fit();
     return SUCCESS;
+}
+
+void pipe_copy(){
+    char buff[1024];
+    int len;
+    int fd1,fd2;
+    fd1=open("pipe_out",O_RDONLY,0666);
+    fd2=open("pipe",O_RDWR|O_CREAT|O_TRUNC,0666);
+    while(len=(read(fd1,buff,1024))){
+        write(fd2,buff,len);
+    }
 }

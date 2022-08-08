@@ -1,0 +1,10 @@
+#!/bin/bash
+
+#Program:
+#     this is a program for test key
+#History:
+#     Walker    version:first
+
+GetKey()
+{
+	aKey=(0 0 0)

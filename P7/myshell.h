@@ -153,6 +153,7 @@ public:
     void set(int op,string path);
     void heat();
     void anneal();
+    void pipe_adjust(pipe_type p_t);
 };
 
 class exec_s{
@@ -171,6 +172,7 @@ public:
     void init();
     Error pipe_parser();
     Error pipe_exec_command(cmd_words &words,int cnt,int count);
+    Error pipe_executor(cmd_words &words,int cnt,int count,pipe_type p_t);
 };
 
 extern char** environ;
@@ -183,6 +185,8 @@ struct sigaction receiver;
 redirector r_direct;
 int stdin_fd;
 int stdout_fd;
+int pipe_stdin_fd;
+int pipe_stdout_fd;
 MY_PIPE Pipes;
 
 
@@ -193,6 +197,7 @@ Error parser(cmd_words &words);
 Error exec_command(cmd_words &words,int cnt,int count);
 Error exec_innercmd(const cmd_words &words,int cnt,int count);
 Error exec_outercmd(cmd_words &words,int cnt,int count);
+void pipe_copy();
 
 void cmd_exit();
 void cmd_set();
