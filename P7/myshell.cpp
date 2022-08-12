@@ -14,7 +14,7 @@ int main(int argc, char** argv){
     signal(SIGTSTP,signal_handler);
     signal(SIGSTOP,signal_handler);
 
-    int dbg_sh=1;
+    int dbg_sh=0;
 
 
     FILE* fp=NULL;
